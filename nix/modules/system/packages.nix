@@ -53,6 +53,7 @@ let
     mariadb
     mkvtoolnix
     mediainfo
+    php84
     pipx
     pmtiles
     pnpm_10
