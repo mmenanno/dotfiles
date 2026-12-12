@@ -62,6 +62,7 @@ let
 
   personalOnlyCasks = [
     "chatgpt"
+    "claude-duet"
     "daisydisk"
     "discord"
     "downie"
