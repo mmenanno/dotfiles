@@ -493,6 +493,12 @@ in
       cleanupPeriodDays = 20;
       includeCoAuthoredBy = false;
       model = "opus";
+      modelSettings = {
+        "claude-opus-5-5".autoCompactWindow = 1000000;
+        "claude-fable-5-2".autoCompactWindow = 1000000;
+        "claude-sonnet-5-5".autoCompactWindow = 1000000;
+        "claude-haiku-5-5".autoCompactWindow = 1000000;
+      };
       permissions = {
         allow =
           (toBashPermissions devTools)
