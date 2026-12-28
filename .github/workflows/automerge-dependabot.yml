@@ -2,7 +2,7 @@ name: Automerge Dependabot
 
 # pull_request, not pull_request_target: GitHub blocks the latter on public
 # repositories by default. Dependabot runs get the permissions listed below.
-# No pull request code is checked out or executed here.
+# No pull request code is checked out here.
 on:
   pull_request:
     types:
