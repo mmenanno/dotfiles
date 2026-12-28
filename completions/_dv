@@ -2,6 +2,9 @@
 
 # Zsh completion for dv (superpowered development script)
 
+# Resolved while the file itself is loading: in later calls %x no longer names it
+typeset -g _dv_paths_file=${${(%):-%x}:A:h:h}/zsh/dv-paths.zsh
+
 _dv() {
     local -a commands
     commands=(
@@ -26,18 +29,14 @@ _dv() {
     _dv_projects() {
         setopt localoptions null_glob
         local -a projects
-        local search_paths=(
-            "$HOME/dev"
-            "$HOME/dev/git"
-            "$HOME/writing"
-            "$HOME/tasks"
-        )
+        local -a PROJECT_PATHS
+        source $_dv_paths_file
 
         # Add special directories
         projects+=("${special_dirs[@]}")
 
         # Index all projects from search paths
-        for search_path in $search_paths; do
+        for search_path in $PROJECT_PATHS; do
             if [[ -d "$search_path" ]]; then
                 # Get basename of each directory
                 for dir in ${search_path}/*(/N); do
@@ -73,7 +72,7 @@ _dv() {
             ;;
         ls|list)
             _arguments -S \
-                '(-d --dev -w --writing)'{-d,--dev}'[Show only projects within ~/dev]' \
+                '(-d --dev -w --writing)'{-d,--dev}'[Show only projects within ~/dev and ~/conductor/repos]' \
                 '(-d --dev -w --writing)'{-w,--writing}'[Show only projects within ~/writing]'
             ;;
         logs)

@@ -62,6 +62,7 @@ dotfiles/
 - `ide-extensions.nix` - VS Code extension list; work-only extensions go in `workOnlyExtensions` (gated by `isWorkMachine`)
 - `syncthing.nix` - Personal Mac's Syncthing folders, written to `~/.config/dotfiles/syncthing.json`; `bin/syncthing-setup` applies them through Syncthing's API after `nx up`
 - `bin/renpy-sdk` - Installs the Ren'Py SDK `ren` uses into `~/Applications/renpy-sdk` at a pinned version and SHA-256 (Homebrew disabled the `renpy` cask); `nx up` runs it on the personal Mac
+- `bin/dv` - `dv cd` / `dv ls` find projects in the folders listed in `zsh/dv-paths.zsh`, which `completions/_dv` reads too. Tests: `tests/dv.bats`
 - `bin/migrate` - `nx migrate`'s copy list (`MIGRATE_ENTRIES`) and checks. Tests: `nix shell nixpkgs#bats -c bats tests/`
 
 ## Adding a New Module
