@@ -21,6 +21,18 @@ let
     "**/node_modules"
   ];
 
+  # For a folder of git repositories. The first matching pattern wins, so the
+  # leading rule keeps every file in each repo's .git, whatever it's called
+  # (a worktree or branch can be named like a build folder). No **/dist or
+  # **/build: some repos track source files under those names
+  repositories = [ "!/*/.git" ] ++ regenerable ++ map (pattern: "(?d)${pattern}") [
+    "**/vendor/bundle"
+    "**/.build"
+    "**/coverage"
+    "**/.rumdl_cache"
+    "**/.ruby-lsp"
+  ];
+
   folder = name: path: ignores: {
     id = "michael-macbook-${name}";
     label = name;
@@ -37,6 +49,10 @@ in
       order = "random";
     };
     folders = [
+      # Conductor's repositories, not its workspaces. originatesHere: the files
+      # start on this Mac, so a populated folder is added send-only (see
+      # bin/syncthing-setup)
+      (folder "conductor-repos" "~/conductor/repos" repositories // { originatesHere = true; })
       (folder "desktop" "~/Desktop" [ ".DS_Store" ])
       (folder "dev" "~/dev" regenerable)
       (folder "documents" "~/Documents" [ ])

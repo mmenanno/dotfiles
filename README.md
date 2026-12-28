@@ -47,7 +47,7 @@ Once the new Mac is set up, two commands bring over what Nix and 1Password don't
 2. Quit Conductor, Transmit, Downie, Palworld and Safari (for Tampermonkey's scripts) on both Macs.
 3. Run `nx migrate` to pick the old Mac from your tailnet, or `nx migrate <tailscale-name>`. Add `--dry-run` to only check and preview. It asks for the old Mac's password once, checks everything before copying, shows a preview (including files that are newer on this Mac), and asks before copying. Re-running is safe.
 
-**Syncthing (`nx syncthing`):** `nx up` adds the Unraid device and your folders (declared in `nix/modules/home/syncthing.nix`) as receive-only, so they download without changing anything on Unraid.
+**Syncthing (`nx syncthing`):** `nx up` adds the Unraid device and your folders (declared in `nix/modules/home/syncthing.nix`) as receive-only, so they download without changing anything on Unraid. The exception is `~/conductor/repos`: its files start on the Mac, so when it already has files it's added send-only. Set it to **Receive Only** when you accept it on Unraid.
 
 1. In Unraid's Syncthing UI, accept the new device and give it a name, then accept each "wants to share folder" prompt.
 2. `nx syncthing` shows each folder's mode and progress.

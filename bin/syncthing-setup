@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Set up this Mac's Syncthing folders from the list Nix writes, through
 # Syncthing's local API. Folders start receive-only, so a new Mac downloads
-# them from Unraid; `promote` switches them to send-only when asked.
+# them from Unraid; `promote` switches them to send-only when asked. A folder
+# marked originatesHere that already has files starts send-only.
 #
 #   syncthing-setup apply                    add the Unraid device and missing folders
 #   syncthing-setup status                   show each managed folder's mode and progress
@@ -84,6 +85,11 @@ connect() {
     fi
 }
 
+# True if the folder holds anything besides Finder's .DS_Store
+has_files() {
+    [[ -n "$(find "$1" -mindepth 1 -maxdepth 1 ! -name .DS_Store 2>/dev/null)" ]]
+}
+
 # ============================================================================
 # apply
 # ============================================================================
@@ -131,17 +137,30 @@ cmd_apply() {
             continue
         fi
 
+        # Receive-only never uploads local files, and reverting it deletes them,
+        # so files that start on this Mac go straight to send-only
+        local type=receiveonly
+        if [[ "$(spec ".folders[$i].originatesHere // false")" == true ]] \
+            && has_files "$(expand_home "$path")"; then
+            type=sendonly
+        fi
+
         # The marker and folder come first, so a failure below can't leave a
         # folder that's never promotable or that Syncthing can't write ignores to
-        touch "$STATE_DIR/$id.pending"
+        if [[ "$type" == receiveonly ]]; then
+            touch "$STATE_DIR/$id.pending"
+        else
+            rm -f "$STATE_DIR/$id.pending"
+        fi
         mkdir -p "$(expand_home "$path")"
 
         # Created paused, so nothing syncs before its ignore patterns exist
         local folder
         folder="$(jq -c \
             --arg id "$id" --arg label "$label" --arg path "$path" --arg dev "$unraid" \
+            --arg type "$type" \
             --argjson extra "$(spec '.folderDefaults')" \
-            '. + $extra + {id: $id, label: $label, path: $path, type: "receiveonly",
+            '. + $extra + {id: $id, label: $label, path: $path, type: $type,
                 devices: [{deviceID: $dev}], paused: true}' <<< "$defaults")"
         if ! st_api PUT "/rest/config/folders/$id" "$folder" >/dev/null; then
             rm -f "$STATE_DIR/$id.pending"
@@ -154,7 +173,11 @@ cmd_apply() {
             continue
         fi
         st_api PATCH "/rest/config/folders/$id" '{"paused":false}' >/dev/null
-        log_success "Syncthing: added $label (receive-only until you run nx syncthing promote)"
+        if [[ "$type" == sendonly ]]; then
+            log_success "Syncthing: added $label (send-only; accept it on Unraid as Receive Only)"
+        else
+            log_success "Syncthing: added $label (receive-only until you run nx syncthing promote)"
+        fi
     done
 }
 
