@@ -70,6 +70,7 @@ let
     "filebot"
     "firefox"
     "imageoptim"
+    "lm-studio"
     "lulu"
     "maccy"
     "mediainfo"
