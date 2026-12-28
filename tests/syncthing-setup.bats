@@ -195,3 +195,31 @@ folder_status() {
     grep -qF 'PATCH /rest/config/folders/michael-macbook-dev {"paused":false}' "$CALLS"
     refute grep -qF 'PATCH /rest/config/folders/michael-macbook-tasks {"paused":false}' "$CALLS"
 }
+
+# Adds a folder whose files start on this Mac, not on Unraid
+add_local_origin_folder() {
+    jq '.folders += [{id: "michael-macbook-conductor-repos", label: "conductor-repos",
+        path: "~/conductor/repos", ignores: ["!/*/.git"], originatesHere: true}]' \
+        "$SYNCTHING_SPEC" > "$SYNCTHING_SPEC.new" && mv "$SYNCTHING_SPEC.new" "$SYNCTHING_SPEC"
+}
+
+@test "apply adds a folder that starts on this Mac as send-only, with nothing to promote or revert" {
+    add_local_origin_folder
+    mkdir -p "$HOME/conductor/repos/project"
+    run cmd_apply
+    [ "$status" -eq 0 ]
+    grep -q '^PUT /rest/config/folders/michael-macbook-conductor-repos .*"type":"sendonly"' "$CALLS"
+    [ ! -e "$HOME/.local/state/syncthing-setup/michael-macbook-conductor-repos.pending" ]
+    [ "$(pending_count)" -eq 10 ]
+    [[ "$output" == *"added conductor-repos (send-only"* ]]
+}
+
+@test "apply adds it receive-only on a Mac that has no copy yet, so it downloads from Unraid" {
+    add_local_origin_folder
+    mkdir -p "$HOME/conductor/repos"
+    touch "$HOME/conductor/repos/.DS_Store"
+    run cmd_apply
+    [ "$status" -eq 0 ]
+    grep -q '^PUT /rest/config/folders/michael-macbook-conductor-repos .*"type":"receiveonly"' "$CALLS"
+    [ -f "$HOME/.local/state/syncthing-setup/michael-macbook-conductor-repos.pending" ]
+}
