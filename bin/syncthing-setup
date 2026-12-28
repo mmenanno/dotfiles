@@ -130,8 +130,11 @@ cmd_apply() {
             continue
         fi
         local taken
+        # `if`, not `&&`: a last path that doesn't match would otherwise fail the
+        # loop, and errexit would end the script here
         taken="$(jq -r '.[].path // empty' <<< "$folders" | while IFS= read -r p; do
-            [[ "$(expand_home "$p")" == "$(expand_home "$path")" ]] && echo yes; done)"
+            if [[ "$(expand_home "$p")" == "$(expand_home "$path")" ]]; then echo yes; fi
+        done)"
         if [[ -n "$taken" ]]; then
             log_warning "Syncthing: $label ($path) is already used by another folder; leaving it alone"
             continue

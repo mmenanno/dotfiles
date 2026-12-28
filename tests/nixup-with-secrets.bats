@@ -30,6 +30,7 @@ setup() {
     run run_syncthing_setup macbook_setup
     [ "$status" -eq 0 ]
     [[ "$output" == *"2 folders still receive-only"*"nx syncthing promote"* ]]
+    [[ "$output" == *"Syncthing setup didn't finish"* ]]
 }
 
 @test "run_syncthing_setup succeeds when setup skipped before creating its state folder" {

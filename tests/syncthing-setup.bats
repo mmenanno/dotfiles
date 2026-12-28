@@ -223,3 +223,33 @@ add_local_origin_folder() {
     grep -q '^PUT /rest/config/folders/michael-macbook-conductor-repos .*"type":"receiveonly"' "$CALLS"
     [ -f "$HOME/.local/state/syncthing-setup/michael-macbook-conductor-repos.pending" ]
 }
+
+# Runs the script as `nx up` does, with errexit on (`run` turns it off for the
+# sourced functions), answering API calls from the same fixtures through curl
+run_script() {
+    mkdir -p "$BATS_TEST_TMPDIR/stubs"
+    cat > "$BATS_TEST_TMPDIR/stubs/curl" <<'SH'
+#!/usr/bin/env bash
+method="" path=""
+while (( $# )); do
+    case "$1" in
+        -X) method="$2"; shift ;;
+        http://*) path="/${1#http://*/}" ;;
+    esac
+    shift
+done
+printf '%s %s\n' "$method" "$path" >> "$CALLS"
+key="$method${path//[\/?=&]/_}"
+if [[ -f "$FIX/$key" ]]; then cat "$FIX/$key"; else echo '{}'; fi
+SH
+    chmod +x "$BATS_TEST_TMPDIR/stubs/curl"
+    PATH="$BATS_TEST_TMPDIR/stubs:$PATH" run bash "$REPO_ROOT/bin/syncthing-setup" "$@"
+}
+
+@test "apply adds a new folder to a Syncthing that already has other folders" {
+    fixture GET /rest/config/folders '[{"id":"michael-macbook-dev","path":"~/dev","type":"sendonly"}]'
+    fixture GET /rest/config/devices "[{\"deviceID\":\"$UNRAID\"}]"
+    run_script apply
+    [ "$status" -eq 0 ]
+    [ "$(grep -c '^PUT /rest/config/folders/' "$CALLS")" -eq 9 ]
+}
