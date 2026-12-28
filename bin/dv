@@ -482,13 +482,8 @@ typeset -gA SPECIAL_DIRS=(
     tasks "$HOME/tasks"
 )
 
-# Directories to scan for projects during indexing
-typeset -ga PROJECT_PATHS=(
-    "$HOME/dev"
-    "$HOME/dev/git"
-    "$HOME/writing"
-    "$HOME/tasks"
-)
+# Directories to scan for projects during indexing (PROJECT_PATHS)
+source "$SCRIPT_DIR/../zsh/dv-paths.zsh"
 
 # Project name -> path mapping (populated by index_projects)
 # When multiple projects share a name, paths are comma-separated
@@ -523,7 +518,9 @@ typeset -gA CMD_HELP_DESC=(
 
     [list]="List all available projects and special directories
 • Shows special directories (dotfiles, dev, writing)
-• Shows all indexed projects from ~/dev, ~/dev/git, ~/writing
+• Shows all indexed projects from ~/dev, ~/dev/git, ~/conductor/repos,
+  ~/writing and ~/tasks
+• -d/--dev and -w/--writing filter by category (--dev includes ~/conductor/repos)
 • Projects are auto-discovered and sorted alphabetically
 • Use 'dv cd <name>' to navigate to any listed project"
 
@@ -634,7 +631,7 @@ show_help() {
     echo ""
 
     print_help_header "NOTES:"
-    print_help_note "  • Projects are auto-discovered from ~/dev, ~/dev/git, ~/writing"
+    print_help_note "  • Projects are auto-discovered from ~/dev, ~/dev/git, ~/conductor/repos, ~/writing, ~/tasks"
     print_help_note "  • If multiple projects share a name, you'll be prompted to choose"
     print_help_note "  • Use with zsh completion for best experience (tab to complete)"
     print_help_note "  • When sourced in your shell, 'dv cd' changes directory directly"
@@ -1269,7 +1266,7 @@ cmd_list() {
 
         local include=false
         if [[ $filter_dev == true ]]; then
-            if [[ $path == */dev || $path == */dev/* ]]; then
+            if [[ $path == */dev || $path == */dev/* || $path == "$HOME"/conductor/repos/* ]]; then
                 include=true
             fi
         fi
@@ -1315,7 +1312,7 @@ cmd_list() {
         for name in "${sorted_projects[@]}"; do
             paths="${PROJECT_MAP[$name]}"
             if [[ $paths == *,* ]]; then
-                local -a path_array filtered_paths
+                local -a path_array=() filtered_paths=()
                 IFS=',' read -rA path_array <<< "$paths"
                 for path in "${path_array[@]}"; do
                     if should_include_path "$path"; then
